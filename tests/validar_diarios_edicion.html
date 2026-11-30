@@ -1,0 +1,50 @@
+<!doctype html><meta charset="utf-8"><title>Pruebas edición diarios</title>
+<div class="hoja-diario" data-edit-url="/editar/Jujuy"><button class="editar-diario">Editar</button><button class="guardar-diario" hidden>Guardar</button><div class="estado-edicion"></div><div class="tabla-scroll"></div><form class="form-transmitir-diario" data-hoja="Jujuy"><button class="btn-transmitir">Transmitir</button></form></div>
+<div class="hoja-diario" data-edit-url="/editar/Salta"><button class="editar-diario">Editar</button><button class="guardar-diario" hidden>Guardar</button><div class="estado-edicion"></div><div class="tabla-scroll"></div></div>
+<pre id="result">Pendiente</pre>
+<script>
+const cols=['CODIGO','DESCRIPCION','EAN','departamento','dep','Normal','Oferta','desde','hasta','sucursales','cenefa'];
+const row={CODIGO:123, DESCRIPCION:'<img src=x onerror=alert(1)>', EAN:'779123',departamento:'Almacén',dep:'1',Normal:100,Oferta:90,desde:'22/10/2026',hasta:'25/10/2026',sucursales:'CO01',cenefa:'OFERTA'};
+const cache={}; const requests=[]; let sent=0; let failSave=false;
+window.confirm=()=>true;
+HTMLFormElement.prototype.submit=function(){sent++};
+window.fetch=async(url,options={})=>{
+  requests.push([url, options.method || 'GET']);
+  cache[url] ||= {filas:[{...row}],version:'1'};
+  if(options.method==='POST') {
+    if(failSave) return {ok:false,json:async()=>({error:'Precio inválido'})};
+    const p=JSON.parse(options.body);
+    if(p.version!==cache[url].version) throw Error('Versión incorrecta');
+    cache[url]={filas:p.filas,version:String(Number(p.version)+1)};
+  }
+  return {ok:true,json:async()=>({...cache[url],columnas:cols,mensaje:'Guardado'})};
+};
+</script>
+<script src="../static/js/diarios-edicion.js" defer></script>
+<script>
+addEventListener('DOMContentLoaded',()=>setTimeout(async()=>{
+ const result=document.querySelector('#result'); const cards=[...document.querySelectorAll('.hoja-diario')];
+ const checks=[];
+ const ok=(condition,name)=>{if(!condition)throw Error(name);checks.push(name)};
+ const tick=()=>new Promise(r=>setTimeout(r,10));
+ const edit=async(card)=>{card.querySelector('.editar-diario').click();await tick()};
+ const change=(card,field,value)=>{const input=card.querySelector(`[data-campo="${field}"]`);input.value=value;input.dispatchEvent(new Event('input'))};
+ try {
+  await edit(cards[0]);await edit(cards[1]);
+  ok(cards[0].querySelectorAll('input').length===11,'Editor con once campos');
+  ok(!cards[0].querySelector('img'),'Texto de descripción seguro');
+  change(cards[0],'Normal','1500,25');
+  ok(cards[0].classList.contains('cambios-pendientes'),'Cambios pendientes visibles');
+  cards[0].querySelector('.guardar-diario').click();await tick();
+  ok(cache['/editar/Jujuy'].filas[0].Normal==='1500,25'&&!cards[0].classList.contains('cambios-pendientes'),'Guardar conserva edición y limpia pendiente');
+  change(cards[0],'Oferta','error');failSave=true;
+  cards[0].querySelector('form').dispatchEvent(new Event('submit',{cancelable:true}));await tick();
+  ok(sent===0&&cards[0].querySelector('.estado-edicion').textContent==='Precio inválido','Error bloquea transmisión y conserva campos');
+  failSave=false;change(cards[0],'Oferta','800');change(cards[1],'DESCRIPCION','Otra hoja corregida');
+  cards[0].querySelector('form').dispatchEvent(new Event('submit',{cancelable:true}));await tick();
+  ok(sent===1&&cache['/editar/Jujuy'].filas[0].Oferta==='800'&&cache['/editar/Salta'].filas[0].DESCRIPCION==='Otra hoja corregida','Transmisión guarda cambios de todas las hojas');
+  ok(cards[0].querySelector('.btn-transmitir').disabled,'Evita doble envío');
+  result.textContent='OK '+checks.length+' pruebas: '+checks.join('; ');result.dataset.status='ok';
+ } catch(error){result.textContent=error.stack;result.dataset.status='error'}
+},0));
+</script>

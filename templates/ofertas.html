@@ -2,12 +2,20 @@
 {% block title %}{{ titulo_vista }}{% endblock %}
 
 {% block content %}
+{% set con_archivado = modo in ('interna', 'competencia') %}
 
 <div class="container-fluid">
 
+
     <h2 class="mb-4">
-        {{ titulo_vista }}
+        {{ ('Gestión de ' ~ titulo_vista) if con_archivado else titulo_vista }}
     </h2>
+
+    {% if con_archivado %}
+    {% for categoria, mensaje in get_flashed_messages(with_categories=true, category_filter=['archivo_error', 'archivo_success']) %}
+    <div class="alert alert-{{ 'success' if categoria == 'archivo_success' else 'danger' }}" role="alert">{{ mensaje }}</div>
+    {% endfor %}
+    {% endif %}
 
 
     <!-- ====================================================== -->
@@ -46,6 +54,7 @@
     <!-- FECHAS -->
     <!-- ====================================================== -->
 
+    {% if not con_archivado %}
     <div class="card p-4 shadow-sm mb-4">
 
         <div class="row">
@@ -88,15 +97,17 @@
     </div>
 
 
+    {% endif %}
+
     <!-- ====================================================== -->
     <!-- CARGA -->
     <!-- ====================================================== -->
 
-    <div class="row">
+    <div class="row{% if con_archivado %} g-4 align-items-stretch{% endif %}">
 
-        <div class="col-md-6">
+        <div class="col-md-6{% if con_archivado %} d-flex{% endif %}">
 
-            <div class="card p-4 shadow-sm">
+            <div class="card p-4 shadow-sm{% if con_archivado %} h-100 w-100{% endif %}">
 
                 <h4>
                     {{ titulo_vista }}
@@ -105,7 +116,7 @@
                 <form
                     method="POST"
                     enctype="multipart/form-data"
-                    class="oferta-form"
+                    class="oferta-form{% if con_archivado %} d-flex flex-column flex-grow-1{% endif %}"
                 >
 
                     <input
@@ -114,6 +125,18 @@
                         value="{{ tipo or 'mayorista' }}"
                     >
 
+                    {% if con_archivado %}
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="fecha_desde">Desde:</label>
+                            <input type="date" id="fecha_desde" name="fecha_desde" class="form-control" value="{{ fecha_desde or '' }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="fecha_hasta">Hasta:</label>
+                            <input type="date" id="fecha_hasta" name="fecha_hasta" class="form-control" value="{{ fecha_hasta or '' }}" required>
+                        </div>
+                    </div>
+                    {% else %}
                     <input
                         type="hidden"
                         name="fecha_desde"
@@ -123,6 +146,7 @@
                         type="hidden"
                         name="fecha_hasta"
                     >
+                    {% endif %}
 
                     <!-- ====================================================== -->
                     <!-- GRUPO DE SUCURSALES -->
@@ -252,7 +276,33 @@
                             Jujuy Capital
                         </option>
 
+                        {% if modo in ['competencia', 'interna'] %}
+                        <option value="__personalizada__"
+                            {% if request.form.get('grupo_sucursales') == '__personalizada__' %}selected{% endif %}>
+                            Selección personalizada
+                        </option>
+                        {% endif %}
                     </select>
+
+                    {% if modo in ['competencia', 'interna'] %}
+                    <div id="contenedor_personalizado" class="border rounded p-3 mb-3" style="display:none;">
+                        <strong class="d-block mb-3">Seleccione las sucursales:</strong>
+                        {% set seleccionadas = request.form.get('codigos_sucursales', '').upper().replace(' ', '').split(',') %}
+                        <div class="row">
+                            {% for codigo in ['CO01','CO02','CO04','CO05','CO06','CO07','CO08','CO09','CO10','CO11','CO12','CO14','CO15','CO16','CO17','CO18','CO19','CO20','CO21','CO22','CO23','CO24','CO25','CO26','CO27','CO28','CO29','MA02'] %}
+                            <div class="col-lg-2 col-md-3 col-sm-4 col-6 mb-2">
+                                <div class="form-check">
+                                    <input type="checkbox" class="form-check-input sucursal-check-oferta"
+                                        id="sucursal_{{ codigo }}" value="{{ codigo }}"
+                                        {% if codigo in seleccionadas %}checked{% endif %}
+                                        onchange="actualizarSeleccionSucursal()">
+                                    <label class="form-check-label" for="sucursal_{{ codigo }}">{{ codigo }}</label>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
 
 
                     <label>
@@ -269,8 +319,10 @@
                     >
 
 
+                    {% if con_archivado %}<label for="archivo-oferta" class="mb-1">Seleccionar archivo:</label>{% endif %}
                     <input
                         type="file"
+                        id="archivo-oferta"
                         name="archivo"
                         class="form-control mb-3"
                         required
@@ -278,9 +330,9 @@
 
                     <button
                         type="submit"
-                        class="btn btn-primary w-100"
+                        class="btn btn-primary w-100{% if con_archivado %} mt-auto{% endif %}"
                     >
-                        Cargar Archivo
+                        {% if con_archivado %}Cargar {{ titulo_vista }}{% else %}Cargar Archivo{% endif %}
                     </button>
 
                 </form>
@@ -288,6 +340,11 @@
             </div>
 
         </div>
+        {% if con_archivado %}
+        <div class="col-md-6 d-flex">
+            {% include 'sucursales/_archivar_oferta.html' %}
+        </div>
+        {% endif %}
 
     </div>
 
@@ -466,7 +523,19 @@
                 <!-- TRANSMITIR -->
                 <!-- ================================================== -->
 
-                <div class="text-end mt-3">
+                <div class="d-flex flex-wrap justify-content-end gap-2 mt-3">
+
+                    {% if modo in ['competencia', 'interna'] %}
+                    <form method="POST"
+                        action="{{ url_for('compras.descargar_ofertas', modo=modo) }}"
+                        target="_blank" onsubmit="return prepararDescarga(this);">
+                        <input type="hidden" name="lote_id" value="{{ session.get('ofertas_lote_id', '') }}">
+                        <input type="hidden" name="cambios" value="[]">
+                        <button type="submit" class="btn btn-outline-primary px-4">
+                            Descargar archivo procesado
+                        </button>
+                    </form>
+                    {% endif %}
 
                     <form
                         method="POST"
@@ -541,6 +610,17 @@ function actualizarSeleccionSucursal() {
 
     if (!grupo || !codigosInput) {
         return;
+    }
+
+    const personalizado = document.getElementById("contenedor_personalizado");
+    if (personalizado) {
+        personalizado.style.display = grupo.value === "__personalizada__" ? "block" : "none";
+        if (grupo.value === "__personalizada__") {
+            codigosInput.value = Array.from(
+                personalizado.querySelectorAll(".sucursal-check-oferta:checked")
+            ).map(check => check.value).join(",");
+            return;
+        }
     }
 
     const opcion =
@@ -630,7 +710,16 @@ document
                 ) {
 
                     event.preventDefault();
+                    return;
 
+                }
+
+                actualizarSeleccionSucursal();
+                const grupo = this.querySelector('#grupo_sucursales');
+                const codigos = this.querySelector('#codigos_sucursales');
+                if (grupo && grupo.value === '__personalizada__' && !codigos.value.trim()) {
+                    alert('Debe seleccionar al menos una sucursal.');
+                    event.preventDefault();
                 }
 
             }
@@ -864,6 +953,13 @@ function validarSucursales(
 /* ============================================================
    PREPARAR TRANSMISION
    ============================================================ */
+
+function prepararDescarga(form) {
+    const cambios = obtenerCambiosPreview();
+    if (!validarSucursales(cambios)) return false;
+    form.querySelector('input[name="cambios"]').value = JSON.stringify(cambios);
+    return true;
+}
 
 function prepararTransmision(
     form

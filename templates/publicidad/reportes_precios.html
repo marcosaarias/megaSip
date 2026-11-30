@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}Precios de la competencia - Alberdi SA{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static',filename='css/publicidad-reportes.css') }}?v=1">
+<section class="competencia-reportes">
+ <header class="cr-heading"><div><p class="cr-eyebrow">PUBLICIDAD / REPORTES</p><h1>Precios de la competencia</h1><p>Folletos públicos, con su sucursal, evidencia y fecha de consulta.</p></div><a id="cr-excel" class="btn btn-warning" href="{{ url_for('publicidad_reportes.excel') }}">Descargar Excel</a></header>
+ <div class="cr-notice"><strong>Revisá antes de usar.</strong> Se priorizan hasta tres folletos por comercio. Los importes pueden ser precios finales, valores sin IVA, descuentos o reintegros. Las lecturas automáticas requieren revisión. Confirmá en el folleto la vigencia, el IVA, la compra por bulto y el medio de pago. Este reporte no modifica precios internos ni cenefas.</div>
+ <div id="cr-sources" class="cr-sources"></div>
+ <div class="cr-toolbar">
+  <label>Comercio<select id="cr-source"><option value="">Todos</option>{% for key,s in sources.items() %}<option value="{{ key }}">{{ s.name }}</option>{% endfor %}</select></label>
+  <label class="cr-search">Buscar descripción<input id="cr-search" type="search" maxlength="120" placeholder="Ej.: arroz, aceite, leche…"></label>
+  <label>Estado<select id="cr-status"><option value="">Todos</option><option value="pending">Pendientes de revisión</option><option value="confirmed">Confirmados</option><option value="rejected">Descartados</option></select></label>
+  <label class="cr-history"><input id="cr-history" type="checkbox"> Incluir consultas anteriores</label>
+  <button id="cr-filter" class="btn btn-dark">Buscar</button>
+ </div>
+ <div class="cr-table-heading"><h2>Importes relevados <span id="cr-count"></span></h2><span id="cr-updated" role="status"></span></div>
+ <div class="cr-table-wrap"><table class="cr-table"><thead><tr><th>Comercio / sucursal</th><th>Descripción detectada</th><th>Importe detectado</th><th>Condiciones</th><th>Vigencia informada</th><th>Consulta</th><th>Estado</th><th></th></tr></thead><tbody id="cr-rows"><tr><td colspan="8">Cargando reporte…</td></tr></tbody></table></div>
+ <div class="cr-pagination"><button id="cr-prev" class="btn btn-outline-secondary" disabled>Anterior</button><span id="cr-page">Página 1</span><button id="cr-next" class="btn btn-outline-secondary" disabled>Siguiente</button></div>
+ <details class="cr-documents"><summary>Folletos de la última consulta</summary><div id="cr-documents">Todavía no hay folletos consultados.</div></details>
+ <dialog id="cr-review" aria-labelledby="cr-review-title">
+  <header><div><h2 id="cr-review-title">Revisar precio</h2><p id="cr-review-source"></p></div><button type="button" id="cr-close" class="btn btn-outline-secondary">Cerrar</button></header>
+  <div class="cr-review-grid">
+   <div><div id="cr-evidence-wrap"><img id="cr-evidence" alt="Página del folleto consultado"><svg id="cr-box" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><rect fill="none" stroke="#df2626" stroke-width="3"></rect></svg></div><p class="cr-evidence-links"><a id="cr-full-image" target="_blank" rel="noopener">Abrir imagen completa</a><a id="cr-pdf" target="_blank" rel="noopener">Ver PDF guardado</a><a id="cr-original" target="_blank" rel="noopener">Fuente original</a></p><p class="cr-small">El recuadro rojo indica dónde se detectó el importe. La descripción puede corresponder a otro producto cercano: revisá toda la oferta.</p></div>
+   <form id="cr-review-form">
+    <label>Descripción del producto<input id="cr-product" required minlength="3" maxlength="240"></label>
+    <label>Precio en pesos<input id="cr-price" required inputmode="decimal" placeholder="1.579,90"></label>
+    <label>Condiciones del precio<textarea id="cr-conditions" required maxlength="500" rows="3" placeholder="Ej.: final por unidad comprando por bulto, pagando con QR"></textarea></label>
+    <p id="cr-validity" class="cr-small"></p>
+    <details><summary>Texto leído de la página</summary><p id="cr-context" class="cr-context"></p></details>
+    <p id="cr-review-error" class="cr-error" role="alert" hidden></p>
+    <div class="cr-actions"><button id="cr-reject" type="button" class="btn btn-outline-danger">Descartar detección</button><button id="cr-confirm" type="submit" class="btn btn-warning">Confirmar precio revisado</button></div>
+   </form>
+  </div>
+ </dialog>
+ <dialog id="cr-confirmation" aria-labelledby="cr-confirmation-title"><form method="dialog"><h2 id="cr-confirmation-title">Confirmar revisión</h2><p id="cr-confirmation-text"></p><div class="cr-actions"><button value="cancel" class="btn btn-outline-secondary">Cancelar</button><button value="confirm" class="btn btn-warning">Confirmar</button></div></form></dialog>
+ <p id="cr-message" role="alert" hidden></p>
+</section>
+<script id="cr-config" type="application/json">{{ {'api':url_for('publicidad_reportes.fuentes').rsplit('/fuentes',1)[0],'csrf':csrf,'excel':url_for('publicidad_reportes.excel')}|tojson }}</script>
+<script src="{{ url_for('static',filename='js/publicidad-reportes.js') }}?v=2" defer></script>
+{% endblock %}

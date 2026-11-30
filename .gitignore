@@ -1,3 +1,4 @@
+
 venv/
 __pycache__/
 *.pyc
@@ -7,3 +8,18 @@ __pycache__/
 *.s3db
 .env
 .DS_Store
+.local/
+cache_archivo_maestro/
+.env.promociones.example
+Dockerfile.reportes
+Dockerfile.reportes.dockerignore
+compose.reportes.yml
+database/dbsip.sql
+database/migrations/20261112_farmacia_destinos.sql
+
+
+# Borradores privados del editor de Publicidad
+/.local/publicidad-cenefas/
+
+# Reportes privados de competencia
+/.local/reportes-competencia/

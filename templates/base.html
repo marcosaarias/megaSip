@@ -20,6 +20,8 @@
 
 <div class="menu">
 
+
+
   <!-- ================= SISTEMAS ================= -->
   {% if session.get("usuario_rol") == "sistemas" %}
 
@@ -195,7 +197,8 @@
 <div class="menu-section
     {% if 'farmacia_folder' in request.path
        or 'diarios' in request.path
-       or 'nutricia' in request.path 
+       or 'nutricia' in request.path
+       or '/farmacia/cenefas/ofertas/' in request.path 
        or '/farmacia/administrar-cenefas' in request.path%}
     active
     {% endif %}">
@@ -241,6 +244,11 @@
           {% endif %}">
             Nutricia
       </a>
+      <a href="{{ url_for('farmacia_ofertas.index', tipo='competencia') }}"
+         class="submenu-item {% if '/farmacia/cenefas/ofertas/competencia' in request.path %}active-link{% endif %}">Ofertas por competencia</a>
+      <a href="{{ url_for('farmacia_ofertas.index', tipo='interna') }}"
+         class="submenu-item {% if '/farmacia/cenefas/ofertas/interna' in request.path %}active-link{% endif %}">Ofertas internas</a>
+
 
     </div>
 </div>
@@ -636,6 +644,32 @@
 
 {% if session.get("usuario_rol") == "publicidad" %}
 
+<div class="menu-section {% if request.blueprint == 'publicidad_reportes' %}active{% endif %}">
+  <a href="#" class="menu-toggle" onclick="toggleMenu(event)">
+    Reportes <i class="bi bi-chevron-down arrow"></i>
+  </a>
+  <div class="submenu">
+    <a href="{{ request.script_root }}/publicidad/reportes/precios/"
+       class="submenu-item {% if request.blueprint == 'publicidad_reportes' %}active-link{% endif %}">
+      Precios
+    </a>
+  </div>
+</div>
+
+
+<div class="menu-section {% if request.blueprint == 'publicidad_cenefas' %}active{% endif %}">
+  <a href="#" class="menu-toggle" onclick="toggleMenu(event)">
+    Cenefas <i class="bi bi-chevron-down arrow"></i>
+  </a>
+  <div class="submenu">
+    <a href="{{ request.script_root }}/publicidad/cenefas/"
+       class="submenu-item {% if request.endpoint == 'publicidad_cenefas.index' %}active-link{% endif %}">
+      Diseñador de cenefas
+    </a>
+  </div>
+</div>
+
+
 <div class="menu-section {% if request.endpoint == 'cupones.index' %}active{% endif %}">
 
   <a href="#" class="menu-toggle" onclick="toggleMenu(event)">
@@ -720,6 +754,11 @@
            {% endif %}">
             Nutricia
         </a>
+        <a href="{{ url_for('farmacia.cenefas_farmacia', tipo_cenefa='competencia') }}"
+           class="submenu-item {% if request.endpoint == 'farmacia.cenefas_farmacia' and request.args.get('tipo_cenefa') == 'competencia' %}active-link{% endif %}">Ofertas por competencia</a>
+        <a href="{{ url_for('farmacia.cenefas_farmacia', tipo_cenefa='interna') }}"
+           class="submenu-item {% if request.endpoint == 'farmacia.cenefas_farmacia' and request.args.get('tipo_cenefa') == 'interna' %}active-link{% endif %}">Ofertas internas</a>
+
 
     </div>
 
@@ -769,6 +808,7 @@ function toggleSubmenu(event) {
 
 </script>
 
+<script src="{{ url_for('static', filename='js/revision-precios.js', v='20261119-oferta-2') }}" defer></script>
 </body>
 </html>
 

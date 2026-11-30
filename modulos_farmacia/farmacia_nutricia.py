@@ -1,3 +1,4 @@
+from utils.revision_precios import revisar_precios_transmision
 import json
 import uuid
 from datetime import datetime
@@ -603,6 +604,10 @@ def index():
                         "sistema",
                     )
                 )
+
+                revision_precios = revisar_precios_transmision(df, contexto=[fecha_desde, fecha_hasta])
+                if revision_precios is not None:
+                    return revision_precios
 
                 # Solo elimina registros de Nutricia.
                 borrar_folder_farmacia_vigente(

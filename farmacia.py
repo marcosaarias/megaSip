@@ -1,3 +1,5 @@
+from modulos_farmacia.destinos import FARMACIAS, farmacia_del_usuario
+from flask import abort
 import os
 import pandas as pd
 import numpy as np
@@ -7,6 +9,7 @@ import uuid
 from flask import Blueprint, render_template, request, send_file, g
 from database.db import get_db_connection
 from farmacia_folder import obtener_datos_farmacia_folder
+from modulos_farmacia.tipos_cenefa import TIPOS_CENEFA_FARMACIA
 
 
 farmacia_bp = Blueprint("farmacia", __name__)
@@ -28,16 +31,23 @@ def cenefas_farmacia():
         "folder"
     ).strip().lower()
 
-    tipos_validos = {
-        "folder",
-        "diarios",
-        "nutricia"
-    }
+    tipos_validos = TIPOS_CENEFA_FARMACIA
 
     if tipo_cenefa not in tipos_validos:
         tipo_cenefa = "folder"
 
-    datos = obtener_datos_farmacia_folder(tipo_cenefa)
+    if tipo_cenefa in ("competencia", "interna"):
+        if session.get("usuario_rol") == "farmacia":
+            sucursal = farmacia_del_usuario(session.get("usuario_nombre"))
+            if not sucursal:
+                abort(403, "El usuario no tiene una farmacia asignada entre BO01 y BO06.")
+            datos = obtener_datos_farmacia_folder(tipo_cenefa, sucursal=sucursal)
+        elif session.get("usuario_rol") == "adm-farmacia":
+            datos = obtener_datos_farmacia_folder(tipo_cenefa)
+        else:
+            abort(403)
+    else:
+        datos = obtener_datos_farmacia_folder(tipo_cenefa)
 
     print(
         f"DEBUG CENEFAS FARMACIA [{tipo_cenefa}] - TOTAL:",
@@ -55,7 +65,9 @@ def cenefas_farmacia():
     return render_template(
         "farmacia/cenefas_farmacia.html",
         datos=datos,
-        tipo_cenefa=tipo_cenefa
+        tipo_cenefa=tipo_cenefa,
+        tipo_cenefa_label=TIPOS_CENEFA_FARMACIA[tipo_cenefa],
+        farmacias=FARMACIAS,
     )
 
 #@farmacia_bp.route("/cenefas-farmacia", methods=["GET"])

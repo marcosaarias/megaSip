@@ -35,6 +35,7 @@ services:
       POSTGRES_PASSWORD: Alberdi2026_db
     volumes:
       - sip_postgres_data:/var/lib/postgresql/data
-
+    ports:
+      - "127.0.0.1:5435:5432"
 volumes:
   sip_postgres_data:

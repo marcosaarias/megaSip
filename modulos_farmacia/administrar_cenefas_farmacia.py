@@ -14,6 +14,7 @@ from psycopg2.extras import RealDictCursor
 
 from database.db import get_db_connection
 from sistemas import login_requerido
+from modulos_farmacia.tipos_cenefa import TIPOS_CENEFA_FARMACIA
 
 
 administrar_cenefas_farmacia_bp = Blueprint(
@@ -36,11 +37,7 @@ COLUMNAS_EDITABLES = {
 }
 
 
-TIPOS_CENEFA_VALIDOS = {
-    "folder",
-    "diarios",
-    "nutricia",
-}
+TIPOS_CENEFA_VALIDOS = set(TIPOS_CENEFA_FARMACIA)
 
 
 # ============================================================
@@ -197,7 +194,8 @@ def obtener_cenefas_farmacia(
                 tipo_cenefa,
                 fecha_carga,
                 lote_carga,
-                usuario_carga
+                usuario_carga,
+                sucursales_destino
             FROM farmacia_folder
             WHERE 1 = 1
         """
@@ -554,6 +552,7 @@ def administrar():
             filtro_descripcion
         ),
         filtro_tipo=filtro_tipo,
+        tipos_cenefa_labels=TIPOS_CENEFA_FARMACIA,
         tipos_cenefa=sorted(
             TIPOS_CENEFA_VALIDOS
         ),

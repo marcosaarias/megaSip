@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}{{ titulo }} · Farmacia{% endblock %}
+{% block content %}
+<div class="container-fluid">
+  <h2 class="mb-4">Cenefas de Farmacia · {{ titulo }}</h2>
+  {% if mensaje_error %}<div class="alert alert-danger" role="alert">{{ mensaje_error }}</div>{% endif %}
+  <div class="card p-4 shadow-sm mb-4">
+    <h4>Cargar {{ titulo|lower }}</h4>
+    <form method="post" enctype="multipart/form-data" action="{{ url_for('farmacia_ofertas.index', tipo=tipo) }}">
+      <input type="hidden" name="csrf_token" value="{{ session.farmacia_ofertas_csrf }}">
+      <div class="row mb-3">
+        <div class="col-md-3"><label class="form-label fw-bold" for="fecha_desde">Desde</label><input id="fecha_desde" name="fecha_desde" type="date" class="form-control" value="{{ fecha_desde or '' }}" required></div>
+        <div class="col-md-3"><label class="form-label fw-bold" for="fecha_hasta">Hasta</label><input id="fecha_hasta" name="fecha_hasta" type="date" class="form-control" value="{{ fecha_hasta or '' }}" required></div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-bold" for="grupo_farmacias">Farmacias destinatarias</label>
+        <select id="grupo_farmacias" name="grupo_farmacias" class="form-select" required>
+          <option value="total_empresa" {% if grupo_farmacias == 'total_empresa' %}selected{% endif %}>Total empresa (BO01, BO02, BO03, BO04, BO05, BO06)</option>
+          <option value="personalizada" {% if grupo_farmacias == 'personalizada' %}selected{% endif %}>Selección personalizada</option>
+        </select>
+        <fieldset id="farmacias-personalizadas" class="border rounded p-3 mt-2" {% if grupo_farmacias != 'personalizada' %}hidden{% endif %}>
+          <legend class="float-none w-auto fs-6 px-1">Seleccione las farmacias</legend>
+          <div class="d-flex flex-wrap gap-3">
+            {% for codigo in farmacias %}
+            <div class="form-check">
+              <input class="form-check-input farmacia-destino" type="checkbox" id="destino-{{ codigo }}" name="farmacias" value="{{ codigo }}" {% if codigo in seleccionadas %}checked{% endif %}>
+              <label class="form-check-label" for="destino-{{ codigo }}">{{ codigo }} (botica{{ codigo[2:] }})</label>
+            </div>
+            {% endfor %}
+          </div>
+          <p class="text-danger mb-0 mt-2" id="error-farmacias" role="alert" hidden>Seleccione al menos una farmacia.</p>
+        </fieldset>
+      </div>
+      <label class="form-label fw-bold" for="archivo">Archivo Excel</label>
+      <input id="archivo" name="archivo" type="file" class="form-control mb-3" accept=".xlsx,.xls" required>
+      <p class="text-muted">Columnas: Troquel, Código de barra, Descripción, Normal, Oferta y Promo. La transmisión reemplaza las cenefas de {{ titulo|lower }} sólo en las farmacias elegidas.</p>
+      <button type="submit" name="accion" value="procesar" class="btn btn-warning">Procesar y previsualizar</button>
+    </form>
+  </div>
+  {% if preview %}
+  <div class="card p-4 shadow-sm">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3"><h4>Previsualización · {{ titulo }}</h4><span class="badge bg-dark">{{ total_registros }} registros</span></div>
+    <p><strong>Archivo:</strong> {{ archivo }} · <strong>Desde:</strong> {{ fecha_desde }} · <strong>Hasta:</strong> {{ fecha_hasta }}</p>
+    <p><strong>Farmacias destinatarias:</strong> {{ destinos_preview|join(', ') if destinos_preview else 'Debe volver a procesar el archivo para confirmar las farmacias.' }}</p>
+    <p class="text-muted">Para cambiar las farmacias destinatarias, vuelva a procesar y previsualizar el archivo.</p>
+    <div class="table-responsive" style="max-height:600px;overflow:auto">{{ preview|safe }}</div>
+    <div class="mt-3"><button class="btn btn-warning" type="button" data-bs-toggle="modal" data-bs-target="#confirmarTransmision">Transmitir a sucursales</button></div>
+  </div>
+  <div class="modal fade" id="confirmarTransmision" tabindex="-1" aria-labelledby="transmisionTitulo" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header"><h5 id="transmisionTitulo" class="modal-title">Confirmar transmisión · {{ titulo }}</h5><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+    <div class="modal-body"><p>Se transmitirán {{ total_registros }} cenefas de {{ titulo|lower }} a: <strong>{{ destinos_preview|join(', ') }}</strong>.</p><p>Se reemplazará la lista anterior de este mismo tipo únicamente para esas farmacias.</p><p class="mb-0">Revise previamente productos, precios, promociones y vigencia.</p></div>
+    <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button><form method="post" action="{{ url_for('farmacia_ofertas.index', tipo=tipo) }}" class="m-0"><input type="hidden" name="csrf_token" value="{{ session.farmacia_ofertas_csrf }}"><button type="submit" name="accion" value="transmitir" class="btn btn-warning">Confirmar transmisión</button></form></div>
+  </div></div></div>
+  {% endif %}
+</div>
+<script>
+(() => {
+  const grupo = document.getElementById('grupo_farmacias');
+  const lista = document.getElementById('farmacias-personalizadas');
+  const error = document.getElementById('error-farmacias');
+  const checks = Array.from(lista.querySelectorAll('.farmacia-destino'));
+  const actualizar = () => {
+    lista.hidden = grupo.value !== 'personalizada';
+    checks.forEach(check => { check.disabled = lista.hidden; });
+    error.hidden = true;
+  };
+  grupo.addEventListener('change', actualizar);
+  checks.forEach(check => check.addEventListener('change', () => { error.hidden = true; }));
+  grupo.form.addEventListener('submit', event => {
+    if (grupo.value === 'personalizada' && !checks.some(check => check.checked)) {
+      event.preventDefault(); error.hidden = false; checks[0].focus();
+    }
+  });
+  actualizar();
+})();
+</script>
+{% endblock %}

@@ -1,3 +1,4 @@
+from utils.revision_precios import revisar_precios_transmision
 # compras/sucursales/folder_mayorista_tucuman.py
 
 import json
@@ -981,6 +982,10 @@ def registrar_rutas_folder_mayorista_tucuman(
             )
 
             # ------------------------------------------------
+            revision_precios = revisar_precios_transmision(df)
+            if revision_precios is not None:
+                return revision_precios
+
             # VERIFICAR REPETIDOS
             # ------------------------------------------------
 

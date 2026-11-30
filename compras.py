@@ -1,3 +1,4 @@
+from utils.revision_precios import revisar_precios_transmision
 import os
 import pandas as pd
 import numpy as np
@@ -1059,7 +1060,16 @@ def procesar_archivo_cenefas(archivo, tipo, fecha_desde, fecha_hasta):
                 for p in posibles
             ]
 
-            for col in df.columns:
+            columnas_candidatas = df.columns
+            if header == "cenefa":
+                # La columna expl?cita tiene prioridad sobre PROMO,
+                # independientemente del orden de las columnas del Excel.
+                columnas_candidatas = sorted(
+                    df.columns,
+                    key=lambda col: {"cenefa": 0, "cenefas": 1}.get(col, 2),
+                )
+
+            for col in columnas_candidatas:
 
                 if col == header_norm or col in posibles_norm:
                     column_mapping[col] = header
@@ -1704,6 +1714,11 @@ def transmitir_folder():
         # Validar antes de transmitir
         validar_precios_obligatorios(df)
 
+        revision_precios = revisar_precios_transmision(df)
+        if revision_precios is not None:
+            return revision_precios
+
+
         # Guardamos el estado editado para no perder cambios si hay que
         # confirmar una sobrescritura en un segundo envío.
         guardar_temporal(lote_id, df)
@@ -2003,6 +2018,11 @@ def transmitir_ofertas():
         # Validar antes de transmitir
         validar_precios_obligatorios(df)
 
+        revision_precios = revisar_precios_transmision(df)
+        if revision_precios is not None:
+            return revision_precios
+
+
         # Persistimos las ediciones en Redis para conservarlas si aparece
         # la confirmación de sobrescritura.
         guardar_temporal(lote_id, df)
@@ -2290,8 +2310,7 @@ FOLDERS_ARCHIVABLES = {
 }
 
 
-def _archivar_folder(folder):
-    tipo, destino, nombre = FOLDERS_ARCHIVABLES[folder]
+def _archivar_cenefas(tipo, destino_url, nombre, folder=None):
     fecha_desde = request.form.get("fecha_desde", "").strip()
     fecha_hasta = request.form.get("fecha_hasta", "").strip()
     usuario = session.get("usuario_nombre", "desconocido")
@@ -2302,11 +2321,11 @@ def _archivar_folder(folder):
             raise ValueError()
     except ValueError:
         flash("El período seleccionado no es válido.", "archivo_error")
-        return redirect(url_for(destino), code=303)
+        return redirect(destino_url, code=303)
 
     condiciones = "tipo_cenefa = %s AND desde = %s AND hasta = %s"
     parametros = [tipo, desde.isoformat(), hasta.isoformat()]
-    if tipo == "mayorista":
+    if folder in ("mayorista", "mayorista_tucuman"):
         condiciones += " AND " + (
             SQL_ES_TUCUMAN if folder == "mayorista_tucuman"
             else f"NOT {SQL_ES_TUCUMAN}"
@@ -2345,37 +2364,53 @@ def _archivar_folder(folder):
                 )
                 total = cursor.rowcount
     except Exception:
-        current_app.logger.exception("Error archivando folder %s", folder)
+        current_app.logger.exception("Error archivando cenefas %s", nombre)
         flash(
             "No se pudo archivar el folder. La operación fue revertida.",
             "archivo_error",
         )
-        return redirect(url_for(destino), code=303)
+        return redirect(destino_url, code=303)
     finally:
         if conn is not None:
             conn.close()
 
     if not total:
-        flash("No se encontraron cenefas de este folder con esa vigencia exacta.",
+        flash("No se encontraron cenefas de este tipo con esa vigencia exacta.",
               "archivo_error")
     else:
         # La auditoría principal queda en PostgreSQL en la misma transacción.
         # Un fallo del log auxiliar no debe informar que se revirtió el archivado.
         try:
             guardar_log_compras(
-                usuario=usuario, nivel="INFO", origen="backend", modulo="folder",
-                accion=f"Archivar folder {nombre}",
+                usuario=usuario, nivel="INFO", origen="backend", modulo="ofertas" if folder is None else "folder",
+                accion=f"Archivar {nombre}",
                 detalle=f"Período: {fecha_desde} a {fecha_hasta}. Registros: {total}",
                 estado="exitoso", total_registros=total,
             )
         except Exception:
             current_app.logger.exception("Error guardando log de archivado")
         flash(
-            f"Folder {nombre} archivado: {total} cenefas. "
+            f"{nombre}: {total} cenefas archivadas. "
             "Las sucursales pueden reimprimirlas desde Histórico de Cenefas → Archivadas.",
             "archivo_success",
         )
-    return redirect(url_for(destino), code=303)
+    return redirect(destino_url, code=303)
+
+
+def _archivar_folder(folder):
+    tipo, destino, nombre = FOLDERS_ARCHIVABLES[folder]
+    return _archivar_cenefas(tipo, url_for(destino), f"Folder {nombre}", folder)
+
+
+@compras_bp.route("/ofertas/<modo>/archivar", methods=["POST"])
+@login_requerido("compras")
+def archivar_oferta(modo):
+    nombres = {"interna": "Oferta Interna", "competencia": "Oferta por Competencia"}
+    if modo not in nombres:
+        return "Tipo de oferta no v?lido para archivar.", 404
+    return _archivar_cenefas(
+        modo, url_for("compras.ofertas", modo=modo), nombres[modo]
+    )
 
 
 @compras_bp.route("/folder/mayorista/archivar", methods=["POST"])
@@ -2646,4 +2681,15 @@ registrar_rutas_administrar_cenefas(
     compras_bp=compras_bp,
     get_db_connection=get_db_connection,
     limpiar_precio=limpiar_precio,
+)
+
+
+from sucursales.descargar_ofertas import registrar_rutas_descarga_ofertas
+
+registrar_rutas_descarga_ofertas(
+    compras_bp=compras_bp,
+    recuperar_temporal=recuperar_temporal,
+    normalizar_cambios_preview=normalizar_cambios_preview,
+    aplicar_cambios_preview=aplicar_cambios_preview,
+    validar_precios_obligatorios=validar_precios_obligatorios,
 )

@@ -1,3 +1,4 @@
+from utils.revision_precios import revisar_precios_transmision
 import re
 import uuid
 import traceback
@@ -21,6 +22,13 @@ from compras import (
 
 
 diarios_bp = Blueprint("diarios", __name__, url_prefix="/compras/diario")
+
+
+@diarios_bp.route("/editar/<hoja>", methods=["GET", "POST"])
+def editar_diario(hoja):
+    from diarios_edicion import editar_hoja
+    return editar_hoja(redis_client, hoja)
+
 
 
 def formatear_moneda(valor):
@@ -772,6 +780,10 @@ def transmitir_diario(hoja):
         flush=True
     )
     print("=====================================\n", flush=True)
+
+    revision_precios = revisar_precios_transmision(df)
+    if revision_precios is not None:
+        return revision_precios
 
     guardar_cenefas_en_db(
         df,

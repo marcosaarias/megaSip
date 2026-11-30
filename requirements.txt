@@ -22,3 +22,4 @@ redis==5.0.4
 psycopg2-binary==2.9.9
 reportlab==4.2.2
 pyarrow==17.0.0
+smbprotocol==1.15.0

@@ -111,7 +111,9 @@
 
             <div class="alert alert-info">
                 <strong>Importante:</strong>
-                cada hoja debe transmitirse de manera individual.
+                Puede editar los datos de cada hoja antes de transmitirla.
+                Los cambios pendientes se guardan al transmitir o descargar.
+                Cada hoja debe transmitirse de manera individual.
                 Las hojas transmitidas permanecerán visibles para
                 identificar claramente cuáles ya fueron procesadas.
             </div>
@@ -124,17 +126,8 @@
                     {% set transmitida = False %}
                 {% endif %}
 
-                <!-- DEBUG TEMPORAL -->
-                <div class="small text-muted mb-2">
-                    DEBUG {{ hoja }}:
-                    {% if estados_hojas is defined %}
-                        {{ estados_hojas.get(hoja, 'NO EXISTE') }}
-                    {% else %}
-                        estados_hojas NO DEFINIDO
-                    {% endif %}
-                </div>
-
                 <div
+                    data-edit-url="{{ url_for('diarios.diario') }}editar/{{ hoja|urlencode }}?cache_id={{ cache_id|urlencode }}"
                     class="card mb-4 hoja-diario shadow-sm
                     {% if transmitida %}hoja-transmitida{% endif %}"
                 >
@@ -191,6 +184,12 @@
 
                             </div>
 
+                            {% if not transmitida %}
+                            <div class="d-flex gap-2 align-items-center">
+                                <button type="button" class="btn btn-outline-dark btn-sm editar-diario">Editar hoja</button>
+                                <button type="button" class="btn btn-warning btn-sm guardar-diario" hidden>Guardar cambios</button>
+                            </div>
+                            {% endif %}
                             <!-- BOTONES -->
                             <div class="d-flex gap-2 flex-wrap">
 
@@ -201,7 +200,7 @@
                                         hoja=hoja,
                                         cache_id=cache_id
                                     ) }}"
-                                    class="btn btn-success btn-sm"
+                                    class="btn btn-success btn-sm descargar-diario"
                                 >
                                     Descargar archivo
                                 </a>
@@ -293,6 +292,7 @@
 
                     </div>
 
+                    <div class="estado-edicion small px-3 pt-2" role="status" aria-live="polite"></div>
                     <!-- TABLA -->
                     <div class="card-body p-2">
 
@@ -391,84 +391,13 @@
     <!-- ========================= -->
     <!-- JAVASCRIPT -->
     <!-- ========================= -->
-    <script>
-
-        document.addEventListener(
-            "DOMContentLoaded",
-            function () {
-
-                const formularios =
-                    document.querySelectorAll(
-                        ".form-transmitir-diario"
-                    );
-
-                formularios.forEach(function (form) {
-
-                    form.addEventListener(
-                        "submit",
-                        function (event) {
-
-                            const hoja =
-                                this.dataset.hoja || "";
-
-                            const boton =
-                                this.querySelector(
-                                    ".btn-transmitir"
-                                );
-
-                            const esSobrescritura =
-                                this.querySelector(
-                                    'input[name="sobrescribir"][value="1"]'
-                                ) !== null;
-
-                            let mensajeConfirmacion;
-
-                            if (esSobrescritura) {
-
-                                mensajeConfirmacion =
-                                    `Ya existen registros para la hoja "${hoja}". ` +
-                                    `¿Está seguro que desea sobrescribirlos?`;
-
-                            } else {
-
-                                mensajeConfirmacion =
-                                    `¿Está seguro que desea transmitir la hoja "${hoja}" a las sucursales?`;
-
-                            }
-
-                            const confirmar =
-                                confirm(
-                                    mensajeConfirmacion
-                                );
-
-                            if (!confirmar) {
-                                event.preventDefault();
-                                return;
-                            }
-
-                            if (boton) {
-
-                                boton.disabled = true;
-
-                                if (esSobrescritura) {
-                                    boton.textContent =
-                                        `Sobrescribiendo ${hoja}...`;
-                                } else {
-                                    boton.textContent =
-                                        `Transmitiendo ${hoja}...`;
-                                }
-
-                            }
-
-                        }
-                    );
-
-                });
-
-            }
-        );
-
-    </script>
+    <style>
+        .hoja-diario .celda-editor { min-width: 110px; width: 100%; padding: .3rem .45rem; border: 1px solid #adb5bd; border-radius: 4px; background: #fff; color: #212529; }
+        .hoja-diario .celda-editor[data-campo="DESCRIPCION"] { min-width: 300px; }
+        .hoja-diario .celda-editor[data-campo="sucursales"] { min-width: 280px; }
+        .hoja-diario.cambios-pendientes { border-color: #d39e00; }
+    </style>
+    <script src="{{ url_for('static', filename='js/diarios-edicion.js', v='20261022-1') }}" defer></script>
 
 </div>
 {% endblock %}

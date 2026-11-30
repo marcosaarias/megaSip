@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Revisión de precios{% endblock %}
+{% block content %}
+<h2>Revisión previa a la transmisión</h2>
+<p>El lote está pendiente de confirmación. Todavía no se transmitió.</p>
+<dialog id="revision-precios" aria-labelledby="titulo-revision" style="width:min(900px,calc(100% - 32px));max-height:90vh;border:1px solid #ddd;border-radius:12px;padding:28px;">
+    <h3 id="titulo-revision">{{ titulo_revision }}</h3>
+    <p><strong>{{ descripcion_revision }}</strong></p>
+    <div style="overflow:auto;max-height:45vh;">
+        <table class="table table-striped">
+            <thead><tr><th>Fila</th><th>Producto</th><th>Normal</th><th>Oferta</th><th>Advertencia</th></tr></thead>
+            <tbody>{% for item in afectados %}<tr><td>{{ item.fila }}</td><td>{{ item.codigo }}</td><td>{% if item.normal %}$ {{ item.normal }}{% endif %}</td><td>{% if item.oferta %}$ {{ item.oferta }}{% endif %}</td><td>{{ item.detalle }}</td></tr>{% endfor %}</tbody>
+        </table>
+    </div>
+    <p>Confirmar permite continuar con estos importes sin corregirlos ni recalcularlos. Las demás validaciones siguen vigentes.</p>
+    <form method="post" action="{{ accion }}">
+        {% for nombre, valor in campos %}<input type="hidden" name="{{ nombre }}" value="{{ valor }}">{% endfor %}
+        <input type="hidden" name="{{ campo_confirmacion }}" value="{{ token }}">
+        <div class="d-flex gap-3 flex-wrap">
+            <button type="button" class="btn btn-secondary" id="cancelar-revision">Cancelar</button>
+            <button type="submit" class="btn btn-primary" id="confirmar-revision">Confirmar y continuar</button>
+        </div>
+    </form>
+</dialog>
+<script>
+(() => {
+    const dialog = document.getElementById('revision-precios');
+    function cancelar() {
+        if (window.history.length > 1) window.history.back();
+        else window.location.assign({{ volver | tojson }});
+    }
+    dialog.addEventListener('cancel', event => { event.preventDefault(); cancelar(); });
+    document.getElementById('cancelar-revision').addEventListener('click', cancelar);
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    else dialog.setAttribute('open', '');
+})();
+</script>
+{% endblock %}

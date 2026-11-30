@@ -125,6 +125,9 @@
                             >
                                 Nutricia
                             </option>
+                            <option value="competencia" {% if filtro_modulo == 'competencia' %}selected{% endif %}>Ofertas por competencia</option>
+                            <option value="interna" {% if filtro_modulo == 'interna' %}selected{% endif %}>Ofertas internas</option>
+
 
                         </select>
                     </div>

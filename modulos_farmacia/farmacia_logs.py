@@ -1,4 +1,5 @@
 from datetime import datetime
+from functools import wraps
 
 from flask import (
     Blueprint,
@@ -12,6 +13,7 @@ from flask import (
 from psycopg2.extras import RealDictCursor
 
 from database.db import get_db_connection
+from modulos_farmacia.tipos_cenefa import TIPOS_CENEFA_FARMACIA
 
 
 # ============================================================
@@ -29,11 +31,7 @@ farmacia_logs_bp = Blueprint(
 # CONSTANTES
 # ============================================================
 
-MODULOS_VALIDOS = {
-    "folder",
-    "diarios",
-    "nutricia",
-}
+MODULOS_VALIDOS = set(TIPOS_CENEFA_FARMACIA)
 
 ACCIONES_VALIDAS = {
     "procesar",
@@ -245,6 +243,43 @@ def guardar_log_farmacia(
 
         if conn:
             conn.close()
+
+
+
+
+def registrar_evento_farmacia(modulo, accion, estado, **datos):
+    """Completa datos del pedido y registra sin interrumpir el flujo principal."""
+    try:
+        archivo = request.files.get("archivo")
+        datos.setdefault("usuario", session.get("usuario_nombre", "sistema"))
+        datos.setdefault("archivo", archivo.filename if archivo else None)
+        for campo in ("fecha_desde", "fecha_hasta"):
+            valor = datos.get(campo, request.form.get(campo))
+            try:
+                datos[campo] = datetime.strptime(str(valor), "%Y-%m-%d").date() if valor else None
+            except (ValueError, TypeError):
+                datos[campo] = None
+        return guardar_log_farmacia(modulo=modulo, accion=accion, estado=estado, **datos)
+    except Exception:
+        from flask import current_app
+        current_app.logger.exception("No se pudo registrar el evento de Farmacia")
+        return False
+
+
+def registrar_excepciones_farmacia(modulo):
+    """Registra fallos inesperados de POST sin ocultar la excepci?n original."""
+    def decorar(view):
+        @wraps(view)
+        def wrapped(*args, **kwargs):
+            try:
+                return view(*args, **kwargs)
+            except Exception as error:
+                if request.method == "POST":
+                    accion = "transmitir" if request.form.get("accion", "").strip().lower() == "transmitir" else "procesar"
+                    registrar_evento_farmacia(modulo, accion, "error", error=str(error))
+                raise
+        return wrapped
+    return decorar
 
 
 # ============================================================

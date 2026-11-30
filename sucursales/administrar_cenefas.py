@@ -126,6 +126,25 @@ def validar_precio(valor, limpiar_precio):
     return precio
 
 
+def validar_vigencia(id_registro, desde, hasta):
+    """Admite fechas de PostgreSQL y los dos formatos históricos de texto."""
+    fechas = []
+    for nombre, valor in (("Desde", desde), ("Hasta", hasta)):
+        if valor is None or str(valor).strip() == "":
+            fechas.append(None)
+            continue
+        normalizada = fecha_para_input(valor)
+        if not normalizada:
+            raise ValueError(f"La cenefa ID {id_registro} tiene una fecha {nombre} inválida.")
+        fechas.append(datetime.strptime(normalizada, "%Y-%m-%d").date())
+    inicio, fin = fechas
+    if inicio and fin and inicio > fin:
+        raise ValueError(
+            f"La cenefa ID {id_registro} tiene una vigencia inválida: Desde es posterior a Hasta."
+        )
+
+
+
 
 
 def eliminar_cenefas_vencidas(
@@ -760,18 +779,7 @@ def registrar_rutas_administrar_cenefas(
                         hasta,
                     ) in fechas:
 
-                        if (
-                            desde
-                            and hasta
-                            and desde > hasta
-                        ):
-                            raise ValueError(
-                                f"La cenefa ID "
-                                f"{id_registro} tiene "
-                                f"una vigencia inválida: "
-                                f"Desde es posterior "
-                                f"a Hasta."
-                            )
+                        validar_vigencia(id_registro, desde, hasta)
 
                 conn.commit()
 

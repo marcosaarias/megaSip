@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><title>Validaci?n de impresi?n de cenefas</title>
+<body><pre id="resultado">Ejecutando?</pre>
+<script src="../static/js/cenefas-print.js"></script>
+<script>
+try {
+  let checks = 0;
+  const check = (ok, message) => { if (!ok) throw new Error(message); checks++; };
+  const row = {codigo:'00123', descripcion:'Producto de prueba', ean:'779123', Normal:'1.550,50', Oferta:'1.200,25', cenefa:'OFERTA', desde:'22/10/2026', hasta:'31/10/2026'};
+  for (const size of [1,2,3,5]) {
+    for (const count of [1,size+1,size*2]) {
+      const html = CenefasPrint.buildDocument(Array.from({length:count},()=>({...row})),size);
+      const doc = new DOMParser().parseFromString(html,'text/html');
+      check(doc.querySelectorAll('.pagina-impresion').length===Math.ceil(count/size),'Paginaci?n incorrecta');
+      check(html.includes('277mm') && !html.includes('100vh'),'Las medidas deben ser f?sicas');
+      check(html.includes('A4 portrait') && html.includes('Anton-Regular.ttf'),'Debe usar la hoja y tipograf?a del folder');
+      check(html.includes('1.200,25') && html.includes('1.550,50'),'Precios argentinos conservados');
+      check(html.includes('Precio Normal') && !doc.querySelector('[class^="texto-paga"]').textContent,'Etiqueta de oferta incorrecta');
+      check(html.includes('00123') && html.includes('31/10/2026'),'C?digo y vigencia conservados');
+    }
+    const promotion = CenefasPrint.buildDocument([{...row,cenefa:'LLEVANDO 3 O M?S'}],size);
+    check(promotion.includes('Ud paga c/u') && promotion.includes('Precio Unitario'),'Etiqueta de promoci?n incorrecta');
+  }
+  const escaped = new DOMParser().parseFromString(CenefasPrint.buildDocument([{...row,descripcion:'<img src=x onerror=alert(1)> & prueba'}],3),'text/html');
+  check(!escaped.querySelector('img') && escaped.body.textContent.includes('<img src=x'),'Los datos deben escaparse como texto');
+  for (const size of [0,4,6]) {
+    let rejected=false;try {CenefasPrint.buildDocument([row],size);} catch (_) {rejected=true;}
+    check(rejected,'Debe rechazar tama?os no admitidos');
+  }
+  document.getElementById('resultado').textContent='PASS: '+checks+' comprobaciones.';
+} catch(error) {document.getElementById('resultado').textContent='FAIL: '+error.stack;}
+</script></body></html>

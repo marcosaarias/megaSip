@@ -1,3 +1,6 @@
+from utils.revision_precios import revisar_precios_transmision
+from modulos_farmacia.destinos import FARMACIAS, validar_farmacias
+from modulos_farmacia.tipos_cenefa import TIPOS_CENEFA_FARMACIA
 import os
 import redis
 from io import StringIO
@@ -87,6 +90,10 @@ def index():
                     "farmacia_folder.html",
                     mensaje_error="No hay datos procesados para transmitir o expiró la previsualización."
                 )
+
+            revision_precios = revisar_precios_transmision(df, contexto=[fecha_desde, fecha_hasta])
+            if revision_precios is not None:
+                return revision_precios
 
             #df = pd.DataFrame(datos)
             #borrar_folder_farmacia_vigente()
@@ -259,8 +266,19 @@ def guardar_farmacia_folder_en_db(
     lote_carga=None,
     fecha_desde=None,
     fecha_hasta=None,
-    tipo_cenefa="folder"
+    tipo_cenefa="folder",
+    reemplazar=False,
+    sucursales_destino=None,
 ):
+    es_oferta = tipo_cenefa in ("competencia", "interna")
+    destinos = validar_farmacias(list(FARMACIAS) if sucursales_destino is None else sucursales_destino) if es_oferta else None
+    if sucursales_destino is not None and not es_oferta:
+        raise ValueError("La selección de farmacias sólo corresponde a ofertas internas o por competencia.")
+    if reemplazar:
+        if tipo_cenefa not in TIPOS_CENEFA_FARMACIA:
+            raise ValueError("Tipo de cenefa de Farmacia inválido.")
+        if df.empty:
+            raise ValueError("No se puede reemplazar una lista con un archivo vacío.")
     if lote_carga is None:
         lote_carga = (
             datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -275,6 +293,26 @@ def guardar_farmacia_folder_en_db(
 
     try:
         #cur.execute("DELETE FROM farmacia_folder")
+        if reemplazar:
+            cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", ("farmacia_ofertas:" + tipo_cenefa,))
+            if es_oferta:
+                # Remove only the selected recipients from earlier batches.
+                # NULL is the historical all-company scope, not an empty list.
+                cur.execute("""
+                    UPDATE farmacia_folder
+                    SET sucursales_destino = ARRAY(
+                        SELECT codigo FROM unnest(COALESCE(sucursales_destino, %s::text[])) AS destino(codigo)
+                        WHERE NOT (codigo = ANY(%s::text[]))
+                    )
+                    WHERE tipo_cenefa = %s
+                      AND COALESCE(sucursales_destino, %s::text[]) && %s::text[]
+                """, (list(FARMACIAS), destinos, tipo_cenefa, list(FARMACIAS), destinos))
+                cur.execute("""
+                    DELETE FROM farmacia_folder
+                    WHERE tipo_cenefa = %s AND cardinality(sucursales_destino) = 0
+                """, (tipo_cenefa,))
+            else:
+                cur.execute("DELETE FROM farmacia_folder WHERE tipo_cenefa = %s", (tipo_cenefa,))
 
         for _, row in df.iterrows():
             cur.execute(
@@ -293,11 +331,12 @@ def guardar_farmacia_folder_en_db(
                     tipo_cenefa,
                     fecha_carga,
                     lote_carga,
-                    usuario_carga
+                    usuario_carga,
+                    sucursales_destino
                 )
                 VALUES (
                     %s, %s, %s, %s, %s, %s, %s, %s,
-                    %s, %s, %s, %s, %s, %s
+                    %s, %s, %s, %s, %s, %s, %s
                 )
                 """,
                 (
@@ -328,7 +367,8 @@ def guardar_farmacia_folder_en_db(
                     tipo_cenefa,
                     fecha_carga,
                     lote_carga,
-                    usuario
+                    usuario,
+                    destinos
 
                 )
             )
@@ -377,24 +417,22 @@ def guardar_farmacia_folder_en_db(
 #        cur.close()
 #        conn.close()
 
-def obtener_datos_farmacia_folder(tipo_cenefa="folder"):
-    tipos_validos = {
-        "folder",
-        "diarios",
-        "nutricia",
-    }
+def obtener_datos_farmacia_folder(tipo_cenefa="folder", sucursal=None):
+    tipos_validos = TIPOS_CENEFA_FARMACIA
 
     tipo_cenefa = str(tipo_cenefa).strip().lower()
 
     if tipo_cenefa not in tipos_validos:
         tipo_cenefa = "folder"
 
+    if sucursal is not None:
+        sucursal = validar_farmacias([sucursal])[0]
+
     conn = get_db_connection()
     cur = conn.cursor()
 
     try:
-        cur.execute(
-            """
+        query = """
             SELECT
                 troquel,
                 cod_barra,
@@ -403,13 +441,17 @@ def obtener_datos_farmacia_folder(tipo_cenefa="folder"):
                 oferta,
                 promo,
                 fecha_desde,
-                fecha_hasta
+                fecha_hasta,
+                sucursales_destino
             FROM farmacia_folder
             WHERE tipo_cenefa = %s
-            ORDER BY id DESC
-            """,
-            (tipo_cenefa,),
-        )
+            """
+        params = [tipo_cenefa]
+        if sucursal is not None and tipo_cenefa in ("competencia", "interna"):
+            query += " AND %s = ANY(COALESCE(sucursales_destino, %s::text[]))"
+            params.extend([sucursal, list(FARMACIAS)])
+        query += " ORDER BY id DESC"
+        cur.execute(query, tuple(params))
 
         return cur.fetchall()
 

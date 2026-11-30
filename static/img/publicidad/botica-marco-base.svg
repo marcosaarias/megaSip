@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="827" height="983" viewBox="0 0 827 983">
+  <defs><clipPath id="body"><rect y="153" width="827" height="830"/></clipPath></defs>
+  <rect width="827" height="983" fill="white"/>
+  <!-- Recreación vectorial de referencia. Reemplazable por el arte original. -->
+  <g clip-path="url(#body)">
+    <rect y="153" width="827" height="830" fill="#d5f7f4"/>
+    <path d="M290 153h139v139A139 139 0 0 1 290 153" fill="#c78bbd"/>
+    <path d="M429 153h136v139H429z" fill="#8cd1b7"/>
+    <path d="M565 153h139v37a70 70 0 0 1-139 0" fill="#ffa437"/>
+    <path d="M827 153v139H688a139 139 0 0 1 139-139" fill="#542a87"/>
+    <path d="M0 983V823h49v160zM0 983a159 159 0 0 0 159-159v159z" fill="#532785"/>
+    <rect x="0" y="621" width="45" height="61" fill="#00bdb5"/>
+    <rect x="0" y="749" width="45" height="69" fill="#c189bb"/>
+    <path d="M827 983V812a171 171 0 0 0-171 171" fill="#c78bbd"/>
+    <rect x="164" y="947" width="165" height="36" fill="#ffa437"/>
+    <path d="M329 947h151v36a151 55 0 0 1-151-36" fill="#75cbbb"/>
+    <rect x="480" y="947" width="166" height="36" fill="#ffc170"/>
+    <path d="M35 191h49v-38h44v38h48v43h-48v48H84v-48H35z" fill="#13b8b4"/>
+  </g>
+  <g fill="#13b8b4"><rect x="173" y="308" width="56" height="56" rx="4"/><path d="M183 329h10v-11h15v11h11v15h-11v11h-15v-11h-10z" fill="white"/></g>
+  <text x="245" y="351" fill="#65518d" font-family="Arial,sans-serif" font-size="40" font-weight="700">Farmacias Botica</text>
+  <text x="413.5" y="420" text-anchor="middle" fill="#542a87" font-family="Arial,sans-serif" font-stretch="condensed" font-weight="900" font-size="61" textLength="747" lengthAdjust="spacingAndGlyphs">¡OFERTA IMPERDIBLE!</text>
+  <rect x="40" y="450" width="747" height="487" fill="white"/>
+</svg>

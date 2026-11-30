@@ -163,7 +163,7 @@ Administrar Cenefas Farmacia
                                         selected
                                     {% endif %}
                                 >
-                                    {{ tipo|capitalize }}
+                                    {{ tipos_cenefa_labels[tipo] }}
                                 </option>
 
                             {% endfor %}
@@ -343,6 +343,7 @@ Administrar Cenefas Farmacia
                             <th style="min-width: 160px;">
                                 Usuario
                             </th>
+                            <th style="min-width: 220px;">Farmacias destinatarias</th>
 
                         </tr>
 
@@ -516,7 +517,7 @@ Administrar Cenefas Farmacia
                                                 selected
                                             {% endif %}
                                         >
-                                            {{ tipo|capitalize }}
+                                            {{ tipos_cenefa_labels[tipo] }}
                                         </option>
 
                                     {% endfor %}
@@ -539,6 +540,7 @@ Administrar Cenefas Farmacia
                                     {{ fila.usuario_carga or '' }}
                                 </small>
                             </td>
+                            <td><small>{% if fila.tipo_cenefa in ('competencia', 'interna') %}{{ fila.sucursales_destino|join(', ') if fila.sucursales_destino is not none else 'Total empresa' }}{% else %}—{% endif %}</small></td>
 
                         </tr>
 
@@ -548,7 +550,7 @@ Administrar Cenefas Farmacia
                         <tr>
 
                             <td
-                                colspan="12"
+                                colspan="13"
                                 class="text-center py-5 text-muted"
                             >
 

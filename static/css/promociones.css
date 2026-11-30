@@ -1,0 +1,32 @@
+.promociones-page { max-width: 1600px; margin-bottom: 28px; }
+.promociones-page [hidden] { display:none!important; }
+.promo-heading h2 { font-size:25px; font-weight:700; margin-bottom:8px; }
+.promo-query { display:flex; align-items:flex-end; flex-wrap:wrap; gap:16px; margin:12px 0 24px; }
+.promo-query input { text-transform:uppercase; }
+.promo-query > div { width:180px; }
+.promo-query > span { align-self:center; font-size:13px; }
+.promo-groups { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin-bottom:22px; }
+.promo-groups button { display:grid; grid-template-columns:1fr auto; align-items:center; text-align:left; border:1px solid #ddd; border-radius:10px; background:#fafafa; color:#343638; padding:16px; gap:5px 12px; }
+.promo-groups button > span { font-size:16px; font-weight:600; }
+.promo-groups button strong { font-size:24px; }
+.promo-groups button small { grid-column:1 / -1; color:#65686a; }
+.promo-groups button[aria-pressed=true] { background:#fff5cf; border-color:#bc8e12; box-shadow:inset 0 0 0 1px #bc8e12; }
+.promo-groups button:focus-visible { outline:3px solid #b18618; outline-offset:3px; }
+.promo-filters { display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; padding:16px; border-radius:10px; background:#f4f4f1; }
+.promo-filters > div { flex:1; min-width:135px; }
+.promo-filters > div:first-child { flex:1.5; min-width:190px; }
+.promo-filters label { font-size:12px; font-weight:600; }
+.promo-hint { font-size:12px; color:#686b6e; margin:10px 0 20px; }
+.promo-results-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+.promo-results-head h3 { margin:0; font-size:19px; font-weight:600; }
+.promo-results-head > span { color:#686b6e; font-size:13px; }
+.promo-table-wrap { max-height:clamp(240px,calc(100vh - 600px),510px); border:1px solid #dedede; border-radius:8px; }
+.promo-table-wrap th { position:sticky; top:0; z-index:1; white-space:nowrap; background:#373b3e; color:white; }
+.promo-table-wrap td { font-size:13px; padding:10px 12px; }
+.promo-table-wrap td:nth-child(2) { min-width:220px; }
+.promo-table-wrap td:nth-child(3) { min-width:180px; }
+.promo-pagination { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px; margin:0 0 12px; }
+.promo-pagination > label,.promo-pagination > div { display:flex; align-items:center; gap:12px; font-size:13px; }
+.promo-pagination select { width:80px; }
+@media(max-width:700px) { .promo-groups { grid-template-columns:1fr; gap:8px; } .promo-groups button { padding:10px 14px; } .promo-groups button small { display:none; } .promo-results-head { align-items:flex-start; flex-direction:column; } .promociones-page .card { padding:16px!important; } }
+.promo-origin { display:block; margin-top:5px; color:#65686a; font-size:11px; line-height:1.4; }

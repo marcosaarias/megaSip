@@ -1,0 +1,30 @@
+<div class="card p-4 shadow-sm h-100 w-100">
+    <h4>Archivar {{ titulo_vista }}</h4>
+    <p class="text-muted">Ingrese la vigencia exacta de las ofertas que desea archivar.
+    Se archivarán todas las cenefas de sucursales de este tipo con ese período.
+    Seguirán disponibles en Histórico de Cenefas → Archivadas para reimpresión.</p>
+    <form method="POST" action="{{ url_for('compras.archivar_oferta', modo=modo) }}"
+          class="d-flex flex-column flex-grow-1" onsubmit="return confirmarArchivoOferta(this);">
+        <div class="row mb-3">
+            <div class="col-md-6"><label class="form-label" for="archivo-oferta-desde">Desde:</label>
+                <input id="archivo-oferta-desde" type="date" name="fecha_desde" class="form-control" required></div>
+            <div class="col-md-6"><label class="form-label" for="archivo-oferta-hasta">Hasta:</label>
+                <input id="archivo-oferta-hasta" type="date" name="fecha_hasta" class="form-control" required></div>
+        </div>
+        <button type="submit" class="btn btn-outline-danger w-100 mt-auto">Archivar</button>
+    </form>
+</div>
+<script>
+function confirmarArchivoOferta(form) {
+    const desde = form.elements.fecha_desde.value;
+    const hasta = form.elements.fecha_hasta.value;
+    if (!desde || !hasta || desde > hasta) {
+        alert("Verifique las fechas seleccionadas.");
+        return false;
+    }
+    return confirm("¿Archivar todas las cenefas de " + {{ titulo_vista | tojson }}
+        + " con vigencia desde " + desde.split("-").reverse().join("/")
+        + " hasta " + hasta.split("-").reverse().join("/")
+        + "? Seguirán disponibles en el histórico para reimprimir.");
+}
+</script>

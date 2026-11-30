@@ -433,3 +433,72 @@ button:hover, .btn:hover {
 .historial-cenefas .card-body {
     min-width: 0;
 }
+
+/* Hist?rico de cenefas: identidad visual compartida con Megasip.
+   Se limita a esta vista; no altera las hojas de impresi?n. */
+.container-fluid.historial-cenefas {
+  --hc-ink: #231f20;
+  --hc-muted: #666666;
+  --hc-line: #dedede;
+  --hc-accent: #f9bc20;
+  color: var(--hc-ink);
+  accent-color: #9a7000;
+}
+.container-fluid.historial-cenefas .hc-hero {
+  background: #fff;
+  color: var(--hc-ink);
+  border: 1px solid var(--hc-line);
+  border-left: 5px solid var(--hc-accent);
+  border-radius: 10px;
+  padding: 24px;
+  flex-wrap: wrap;
+}
+.container-fluid.historial-cenefas .hc-hero h2 { color: var(--hc-ink); font-size: 1.65rem; font-weight: 700; }
+.container-fluid.historial-cenefas .hc-hero p { color: var(--hc-muted); }
+.container-fluid.historial-cenefas .hc-eyebrow { color: #695317; font-weight: 700; }
+.container-fluid.historial-cenefas .hc-branch { background: #231f20; border-color: #231f20; border-radius: 8px; }
+.container-fluid.historial-cenefas .hc-branch small { color: #e4e2dc; }
+.container-fluid.historial-cenefas .hc-branch strong { color: var(--hc-accent); }
+.container-fluid.historial-cenefas .hc-panel { border-radius: 10px; box-shadow: 0 2px 8px #231f200a; }
+.container-fluid.historial-cenefas .hc-filters label { color: #515151; }
+.container-fluid.historial-cenefas .form-control,
+.container-fluid.historial-cenefas .form-select { color: #333; border-color: #c9c9c9; }
+.container-fluid.historial-cenefas .form-control:focus,
+.container-fluid.historial-cenefas .form-select:focus { border-color: #9a7000; box-shadow: 0 0 0 3px #f9bc2029; }
+.container-fluid.historial-cenefas .btn-primary,
+.container-fluid.historial-cenefas .btn-success {
+  --bs-btn-bg: #f9bc20; --bs-btn-color: #231f20; --bs-btn-border-color: #b5860d;
+  --bs-btn-hover-bg: #231f20; --bs-btn-hover-color: #f9bc20; --bs-btn-hover-border-color: #231f20;
+  --bs-btn-active-bg: #231f20; --bs-btn-active-color: #f9bc20; --bs-btn-active-border-color: #231f20;
+  --bs-btn-disabled-bg: #f9bc20; --bs-btn-disabled-color: #231f20; --bs-btn-disabled-border-color: #b5860d;
+  background: var(--hc-accent); color: var(--hc-ink); border: 1px solid #b5860d;
+}
+.container-fluid.historial-cenefas .btn-primary:hover,
+.container-fluid.historial-cenefas .btn-success:hover { background: #231f20; color: #f9bc20; border-color: #231f20; }
+.container-fluid.historial-cenefas .btn-outline-secondary,
+.container-fluid.historial-cenefas .btn-outline-primary { background: #fff; color: #3d3d3d; border: 1px solid #bcbcbc; text-decoration: none; }
+.container-fluid.historial-cenefas .btn-outline-secondary:hover,
+.container-fluid.historial-cenefas .btn-outline-primary:hover { background: #f0f0ed; color: #231f20; border-color: #999; }
+.container-fluid.historial-cenefas .btn-link { background: transparent; color: #555; }
+.container-fluid.historial-cenefas .btn-link:hover { background: #ecece8; color: #231f20; }
+.container-fluid.historial-cenefas .btn:focus-visible,
+.container-fluid.historial-cenefas a:focus-visible,
+.container-fluid.historial-cenefas summary:focus-visible,
+.container-fluid.historial-cenefas input[type=checkbox]:focus-visible { outline: 2px solid #806000; outline-offset: 3px; box-shadow: none; }
+.container-fluid.historial-cenefas .hc-periods a { background: #f1f1ee; color: #555; border: 1px solid #e0e0dc; }
+.container-fluid.historial-cenefas .hc-periods a:hover { background: #fff5d5; color: #231f20; border-color: #d8bb6c; }
+.container-fluid.historial-cenefas .hc-periods a.active { background: #f9bc20; color: #231f20; border-color: #b5860d; }
+.container-fluid.historial-cenefas .hc-toolbar { background: #f6f6f3; }
+.container-fluid.historial-cenefas .hc-selected { color: #554513; }
+.container-fluid.historial-cenefas .hc-table th { background: #231f20; color: #fff; border-bottom-color: #454545; }
+.container-fluid.historial-cenefas .hc-table td { border-bottom-color: #e7e7e3; }
+.container-fluid.historial-cenefas .hc-table tbody tr:hover { background: #f8f7f1; }
+.container-fluid.historial-cenefas .hc-table tbody tr.is-selected { background: #fff3cb; }
+.container-fluid.historial-cenefas .hc-price { color: #231f20; }
+.container-fluid.historial-cenefas .hc-tag { background: #fff2c6; color: #6b5005; }
+.container-fluid.historial-cenefas .hc-tag.archive { background: #eeeeeb; color: #555; }
+.container-fluid.historial-cenefas .hc-details summary { color: #555; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 767px) {
+  .container-fluid.historial-cenefas .hc-hero { padding: 18px; }
+  .container-fluid.historial-cenefas .hc-hero h2 { font-size: 1.4rem; }
+}

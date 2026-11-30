@@ -23,16 +23,24 @@ from cupones import cupones_bp
 from informes_ecommerce import informes_ecommerce_bp
 from modulos_farmacia.farmacia_diarios import farmacia_diarios_bp
 from modulos_farmacia.farmacia_nutricia import farmacia_nutricia_bp
+from modulos_farmacia.farmacia_ofertas import farmacia_ofertas_bp
 from modulos_farmacia.farmacia_logs import farmacia_logs_bp
 from modulos_farmacia.administrar_cenefas_farmacia import administrar_cenefas_farmacia_bp
+
+from publicidad_cenefas import publicidad_cenefas_bp
+
+from publicidad_reportes import publicidad_reportes_bp
 
 app = Flask(__name__)
 app.secret_key = "clave_secreta_demo"
 
+app.register_blueprint(publicidad_reportes_bp)
+app.register_blueprint(publicidad_cenefas_bp)
 app.register_blueprint(administrar_cenefas_farmacia_bp)
 app.register_blueprint(farmacia_logs_bp)
 app.register_blueprint(farmacia_diarios_bp)
 app.register_blueprint(farmacia_nutricia_bp)
+app.register_blueprint(farmacia_ofertas_bp)
 app.register_blueprint(informes_ecommerce_bp)
 app.register_blueprint(cupones_bp)
 app.register_blueprint(archivo_maestro_bp, url_prefix="/archivo_maestro")

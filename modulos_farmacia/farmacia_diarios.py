@@ -1,3 +1,4 @@
+from utils.revision_precios import revisar_precios_transmision
 import json
 import uuid
 
@@ -274,7 +275,7 @@ def normalizar_columnas(df):
     return resultado
 
 
-def generar_preview(df):
+def generar_preview(df, columnas_adicionales=None):
     df_preview = df[
         [
             "troquel",
@@ -297,6 +298,9 @@ def generar_preview(df):
         },
         inplace=True,
     )
+
+    for nombre, valor in (columnas_adicionales or {}).items():
+        df_preview[nombre] = valor
 
     return df_preview.to_html(
         index=False,
@@ -532,6 +536,10 @@ def index():
                         "sistema",
                     )
                 )
+
+                revision_precios = revisar_precios_transmision(df, contexto=[fecha_desde, fecha_hasta])
+                if revision_precios is not None:
+                    return revision_precios
 
                 # Solo elimina registros del tipo Diarios.
                 borrar_folder_farmacia_vigente(
