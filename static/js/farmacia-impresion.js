@@ -24,15 +24,88 @@
         return match ? `${match[3]}/${match[2]}/${match[1]}` : texto;
     }
 
-    function generarDocumento(datos, porHoja, titulo) {
+    // Coordenadas en mm del área blanca de la plantilla A4 preimpresa de Botica.
+    // No se genera ningún marco, imagen ni fondo. Se conservan los importes y
+    // las etiquetas de precio del formato original.
+    function generarOcho(copias, titulo) {
+        const paginas = [];
+        for (let inicio = 0; inicio < copias.length; inicio += 8) {
+            const etiquetas = copias.slice(inicio, inicio + 8).map(row => {
+                const esOferta = String(row.promo ?? "").trim().toLowerCase() === "oferta";
+                return '<article class="farmacia-ocho-cenefa">' +
+                    '<div class="farmacia-ocho-descripcion" data-ajustar><span>' + escapar(row.descripcion) + '</span></div>' +
+                    '<div class="farmacia-ocho-promocion" data-ajustar><span>' + escapar(row.promo) + '</span></div>' +
+                    '<div class="farmacia-ocho-precio" data-ajustar><span>' +
+                        (esOferta ? '' : '<small>Ud paga<br>c/u</small>') +
+                        '$ ' + escapar(precio(row.oferta)) + '</span></div>' +
+                    '<div class="farmacia-ocho-normal" data-ajustar><span>' +
+                        (esOferta ? 'Precio Normal' : 'Precio Unitario') + ': $ ' + escapar(precio(row.normal)) + '</span></div>' +
+                    '<div class="farmacia-ocho-datos" data-ajustar><span>Cod/Scan: ' +
+                        escapar(row.troquel) + ' - ' + escapar(row.cod_barra) + '</span></div>' +
+                    '<div class="farmacia-ocho-vigencia" data-ajustar><span>Desde: ' +
+                        escapar(fecha(row.fecha_desde)) + ' Hasta: ' + escapar(fecha(row.fecha_hasta)) + '</span></div>' +
+                    '</article>';
+            }).join("");
+            paginas.push('<section class="farmacia-ocho-pagina"><div class="farmacia-ocho-grilla">' + etiquetas + '</div></section>');
+        }
+        return '<!doctype html><html lang="es"><head><meta charset="utf-8">' +
+            '<title>Farmacia · ' + escapar(titulo || "Cenefas") + ' · 8 por hoja</title>' +
+            '<style>' +
+            '@page { size: A4 landscape; margin: 0; }' +
+            '* { box-sizing: border-box; }' +
+            'html, body { margin: 0; padding: 0; color: #000; font-family: Arial, sans-serif; }' +
+            '.farmacia-ocho-pagina { position: relative; width: 297mm; height: 210mm; break-after: page; page-break-after: always; break-inside: avoid; page-break-inside: avoid; }' +
+            '.farmacia-ocho-pagina:last-child { break-after: auto; page-break-after: auto; }' +
+            '.farmacia-ocho-grilla { position: absolute; left: 10.947mm; top: 56.540mm; display: grid; grid-template-columns: repeat(4, 63.272mm); grid-template-rows: repeat(2, 41.235mm); column-gap: 7.321mm; row-gap: 50.840mm; }' +
+            '.farmacia-ocho-cenefa { width: 63.272mm; height: 41.235mm; padding: .8mm 1mm; display: grid; grid-template-rows: 4.8mm 18.8mm 6.2mm 3.7mm 3mm 3mm; text-align: center; }' +
+            '.farmacia-ocho-cenefa > div { min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; line-height: 1; }' +
+            '.farmacia-ocho-cenefa > div > span { display: inline-block; max-width: 100%; white-space: nowrap; }' +
+            '.farmacia-ocho-descripcion, .farmacia-ocho-promocion, .farmacia-ocho-precio, .farmacia-ocho-normal { font-family: "Coolvetica Rg", Coolvetica, Arial, sans-serif; font-weight: 700; }' +
+            '.farmacia-ocho-descripcion { font-size: 8pt; }' +
+            '.farmacia-ocho-descripcion > span { white-space: normal !important; overflow-wrap: anywhere; }' +
+            '.farmacia-ocho-promocion { font-size: 54pt; letter-spacing: -.015em; }' +
+            '.farmacia-ocho-precio { font-size: 18pt; }' +
+            '.farmacia-ocho-precio > span { display: inline-flex !important; align-items: center; gap: .8mm; }' +
+            '.farmacia-ocho-precio small { font-family: "Coolvetica Condensed Rg", "Arial Narrow", Arial, sans-serif; font-size: .35em; font-weight: normal; text-transform: uppercase; }' +
+            '.farmacia-ocho-normal { font-size: 8.5pt; }' +
+            '.farmacia-ocho-datos, .farmacia-ocho-vigencia { font-size: 6.5pt; }' +
+            '</style></head><body>' + paginas.join("") + '</body></html>';
+    }
+
+    function ajustarOcho(doc) {
+        // Con las fuentes ya cargadas, reducir tipografía (nunca el contenido).
+        // Si aun así no entra, detener la impresión para no tapar el preimpreso.
+        for (const caja of doc.querySelectorAll(".farmacia-ocho-cenefa [data-ajustar]")) {
+            const texto = caja.firstElementChild;
+            if (!texto || !texto.textContent.trim()) continue;
+            const limite = caja.getBoundingClientRect();
+            const cabe = () => {
+                const r = texto.getBoundingClientRect();
+                return r.left >= limite.left - .5 && r.right <= limite.right + .5 &&
+                    r.top >= limite.top - .5 && r.bottom <= limite.bottom + .5 &&
+                    texto.scrollWidth <= texto.clientWidth + 1 &&
+                    texto.scrollHeight <= texto.clientHeight + 1;
+            };
+            let tam = parseFloat(doc.defaultView.getComputedStyle(texto).fontSize);
+            const minimo = 8; // 6 pt
+            while (!cabe() && tam > minimo) {
+                tam = Math.max(minimo, tam - .5);
+                texto.style.fontSize = tam + "px";
+            }
+            if (!cabe()) throw new Error("Hay texto que no entra en el formato de 8 cenefas. Revise el producto antes de imprimir.");
+        }
+    }
+
+    function generarDocumento(datos, porHoja, titulo, permiteOcho = false) {
         porHoja = Number(porHoja);
-        if (![1, 2, 3, 4].includes(porHoja)) porHoja = 4;
+        if (![1, 2, 3, 4].includes(porHoja) && !(permiteOcho === true && porHoja === 8)) porHoja = 4;
         const copias = [];
         datos.filter(row => row.seleccionado === true).forEach(row => {
             const cantidad = Math.max(1, parseInt(row.cantidad_imprimir, 10) || 1);
             for (let i = 0; i < cantidad; i++) copias.push(row);
         });
         if (!copias.length) throw new Error("No hay registros seleccionados para imprimir.");
+        if (porHoja === 8) return generarOcho(copias, titulo);
         const paginas = [];
         for (let inicio = 0; inicio < copias.length; inicio += porHoja) {
             const etiquetas = copias.slice(inicio, inicio + porHoja).map(row => `
@@ -85,9 +158,9 @@
             </style></head><body>${paginas.join("")}</body></html>`;
     }
 
-    function imprimir(datos, porHoja, titulo) {
+    function imprimir(datos, porHoja, titulo, permiteOcho = false) {
         let contenido;
-        try { contenido = generarDocumento(datos, porHoja, titulo); }
+        try { contenido = generarDocumento(datos, porHoja, titulo, permiteOcho); }
         catch (error) { window.alert(error.message); return; }
         const iframe = document.createElement("iframe");
         iframe.title = "Previsualización de cenefas de Farmacia";
@@ -96,13 +169,15 @@
         iframe.onload = async () => {
             try {
                 await iframe.contentDocument.fonts.ready;
+                if (permiteOcho === true && Number(porHoja) === 8) ajustarOcho(iframe.contentDocument);
                 iframe.contentWindow.onafterprint = () => iframe.remove();
                 iframe.contentWindow.focus();
                 iframe.contentWindow.print();
             } catch (error) {
                 iframe.remove();
                 console.error("Error al imprimir Farmacia", error);
-                window.alert("No se pudo abrir la previsualización de Farmacia.");
+                window.alert(permiteOcho === true && Number(porHoja) === 8 && error.message
+                    ? error.message : "No se pudo abrir la previsualización de Farmacia.");
             }
         };
         iframe.srcdoc = contenido;
