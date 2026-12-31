@@ -24,6 +24,17 @@
         return match ? `${match[3]}/${match[2]}/${match[1]}` : texto;
     }
 
+    // Flask serializa las fechas de PostgreSQL como HTTP-date (GMT) en tojson.
+    // Mantener el día calendario original sin convertirlo a la zona horaria local.
+    function fechaOcho(valor) {
+        const texto = fecha(valor);
+        const match = /^(?:[A-Za-z]{3},\s*)?(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})(?:\s.*)?$/.exec(texto);
+        if (!match) return texto;
+        const meses = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+        const mes = meses.indexOf(match[2].toLowerCase()) + 1;
+        return mes ? match[1].padStart(2, "0") + "/" + String(mes).padStart(2, "0") + "/" + match[3] : texto;
+    }
+
     // Coordenadas en mm del área blanca de la plantilla A4 preimpresa de Botica.
     // No se genera ningún marco, imagen ni fondo. Se conservan los importes y
     // las etiquetas de precio del formato original.
@@ -43,7 +54,7 @@
                     '<div class="farmacia-ocho-datos" data-ajustar><span>Cod/Scan: ' +
                         escapar(row.troquel) + ' - ' + escapar(row.cod_barra) + '</span></div>' +
                     '<div class="farmacia-ocho-vigencia" data-ajustar><span>Desde: ' +
-                        escapar(fecha(row.fecha_desde)) + ' Hasta: ' + escapar(fecha(row.fecha_hasta)) + '</span></div>' +
+                        escapar(fechaOcho(row.fecha_desde)) + ' Hasta: ' + escapar(fechaOcho(row.fecha_hasta)) + '</span></div>' +
                     '</article>';
             }).join("");
             paginas.push('<section class="farmacia-ocho-pagina"><div class="farmacia-ocho-grilla">' + etiquetas + '</div></section>');
@@ -58,7 +69,7 @@
             '.farmacia-ocho-pagina:last-child { break-after: auto; page-break-after: auto; }' +
             '.farmacia-ocho-grilla { position: absolute; left: 10.947mm; top: 56.540mm; display: grid; grid-template-columns: repeat(4, 63.272mm); grid-template-rows: repeat(2, 41.235mm); column-gap: 7.321mm; row-gap: 50.840mm; }' +
             '.farmacia-ocho-cenefa { width: 63.272mm; height: 41.235mm; padding: .8mm 1mm; display: grid; grid-template-rows: 4.8mm 18.8mm 6.2mm 3.7mm 3mm 3mm; text-align: center; }' +
-            '.farmacia-ocho-cenefa > div { min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; line-height: 1; }' +
+            '.farmacia-ocho-cenefa > div { min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; line-height: 1.15; }' +
             '.farmacia-ocho-cenefa > div > span { display: inline-block; max-width: 100%; white-space: nowrap; }' +
             '.farmacia-ocho-descripcion, .farmacia-ocho-promocion, .farmacia-ocho-precio, .farmacia-ocho-normal { font-family: "Coolvetica Rg", Coolvetica, Arial, sans-serif; font-weight: 700; }' +
             '.farmacia-ocho-descripcion { font-size: 8pt; }' +
@@ -66,7 +77,7 @@
             '.farmacia-ocho-promocion { font-size: 54pt; letter-spacing: -.015em; }' +
             '.farmacia-ocho-precio { font-size: 18pt; }' +
             '.farmacia-ocho-precio > span { display: inline-flex !important; align-items: center; gap: .8mm; }' +
-            '.farmacia-ocho-precio small { font-family: "Coolvetica Condensed Rg", "Arial Narrow", Arial, sans-serif; font-size: .35em; font-weight: normal; text-transform: uppercase; }' +
+            '.farmacia-ocho-precio small { font-family: "Coolvetica Condensed Rg", "Arial Narrow", Arial, sans-serif; font-size: .35em; font-weight: normal; line-height: 1; text-transform: uppercase; }' +
             '.farmacia-ocho-normal { font-size: 8.5pt; }' +
             '.farmacia-ocho-datos, .farmacia-ocho-vigencia { font-size: 6.5pt; }' +
             '</style></head><body>' + paginas.join("") + '</body></html>';
@@ -92,7 +103,12 @@
                 tam = Math.max(minimo, tam - .5);
                 texto.style.fontSize = tam + "px";
             }
-            if (!cabe()) throw new Error("Hay texto que no entra en el formato de 8 cenefas. Revise el producto antes de imprimir.");
+            if (!cabe()) {
+                const campos = { descripcion: "Descripción", promocion: "Promoción", precio: "Precio de oferta", normal: "Precio normal/unitario", datos: "Código/Scan", vigencia: "Vigencia" };
+                const campo = campos[caja.className.replace("farmacia-ocho-", "")] || "Texto";
+                const producto = caja.closest(".farmacia-ocho-cenefa")?.querySelector(".farmacia-ocho-datos")?.textContent || "";
+                throw new Error("No entra el campo " + campo + " en la cenefa de 8 por hoja. " + producto + ". Revise el dato antes de imprimir.");
+            }
         }
     }
 
@@ -164,7 +180,11 @@
         catch (error) { window.alert(error.message); return; }
         const iframe = document.createElement("iframe");
         iframe.title = "Previsualización de cenefas de Farmacia";
-        iframe.style.cssText = "position:fixed;width:0;height:0;border:0;bottom:0;right:0";
+        const esOcho = permiteOcho === true && Number(porHoja) === 8;
+        // Medir el documento con un viewport A4 real, no con un iframe de 0 × 0.
+        iframe.style.cssText = esOcho
+            ? "position:fixed;width:297mm;height:210mm;border:0;top:0;left:-10000px;pointer-events:none"
+            : "position:fixed;width:0;height:0;border:0;bottom:0;right:0";
         iframe.setAttribute("aria-hidden", "true");
         iframe.onload = async () => {
             try {

@@ -53,3 +53,20 @@ test("los datos dinámicos no se modifican, se escapan y se conservan las etique
     assert.ok(oferta.includes("Precio Normal"));
     assert.ok(!oferta.includes("Ud paga"));
 });
+
+test("las fechas HTTP de Flask se abrevían sin cambiar el día por zona horaria", () => {
+    const html = generar([{ ...row, fecha_desde: "Thu, 31 Dec 2026 00:00:00 GMT", fecha_hasta: "Thu, 07 Jan 2027 00:00:00 GMT" }], 8, "Folder", true);
+    assert.ok(html.includes("Desde: 31/12/2026 Hasta: 07/01/2027"));
+    assert.ok(!html.includes("GMT"));
+});
+test("el iframe de ocho tiene dimensiones A4 y conserva el iframe original para cuatro", () => {
+    for (const n of [4, 8]) {
+        let frame;
+        const fakeWindow = {};
+        const document = { createElement: () => ({ style: {}, setAttribute() {} }), body: { appendChild(f) { frame = f; } } };
+        vm.runInNewContext(source, { window: fakeWindow, document });
+        fakeWindow.FarmaciaImpresion.imprimir([row], n, "Folder", true);
+        assert.ok(frame.srcdoc.includes(n === 8 ? "A4 landscape" : "A4 portrait"));
+        assert.match(frame.style.cssText, n === 8 ? /width:297mm;height:210mm/ : /width:0;height:0/);
+    }
+});
