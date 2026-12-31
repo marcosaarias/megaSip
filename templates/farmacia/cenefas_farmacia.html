@@ -54,6 +54,9 @@
                             <option value="2">2 por hoja</option>
                             <option value="3">3 por hoja</option>
                             <option value="4" selected>4 por hoja</option>
+                            {% if session.get("usuario_rol") == "farmacia" %}
+                            <option value="8">8 por hoja</option>
+                            {% endif %}
                         </select>
 
                         <button onclick="imprimirTabla()" class="btn btn-light btn-sm">
@@ -176,7 +179,7 @@ input.chk-imprimir.form-check-input:checked::after {
 }
 </style>
 
-<script src="{{ url_for('static', filename='js/farmacia-impresion.js', v='20261112-1') }}"></script>
+<script src="{{ url_for('static', filename='js/farmacia-impresion.js', v='20261231-2') }}"></script>
 <script>
     const datosCompletos = {{ datos|tojson }};
 
@@ -310,7 +313,8 @@ function imprimirTabla() {
     FarmaciaImpresion.imprimir(
         datosCompletos,
         document.getElementById("cantidadCenefas").value,
-        {{ tipo_cenefa_label|tojson }}
+        {{ tipo_cenefa_label|tojson }},
+        {{ (session.get('usuario_rol') == 'farmacia')|tojson }}
     );
 }
 
