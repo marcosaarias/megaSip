@@ -1382,7 +1382,7 @@ def existen_cenefas_repetidas(df, tipo_cenefa):
                 """
                 SELECT COUNT(*)
                 FROM cenefas
-                WHERE Codigo = %s
+                WHERE Codigo = CAST(%s AS TEXT)
                   AND tipo_cenefa = %s
                   AND desde = %s
                   AND hasta = %s
@@ -1495,7 +1495,7 @@ def guardar_cenefas_en_db(df, tipo_cenefa, usuario="sistema", lote_carga=None, s
                 cursor.execute(
                     """
                     DELETE FROM cenefas
-                    WHERE Codigo = %s
+                    WHERE Codigo = CAST(%s AS TEXT)
                     AND tipo_cenefa = %s
                     AND desde = %s
                     AND hasta = %s
