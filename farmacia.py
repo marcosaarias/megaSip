@@ -985,15 +985,18 @@ def obtener_vigencia_super():
             SELECT
                 MIN(
                     CASE
-                        WHEN TRIM(desde) ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+                        WHEN pg_typeof(desde) = 'date'::regtype
+                            THEN desde::date
+
+                        WHEN TRIM(desde::text) ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
                             THEN TO_DATE(
-                                TRIM(desde),
+                                TRIM(desde::text),
                                 'YYYY-MM-DD'
                             )
 
-                        WHEN TRIM(desde) ~ '^[0-9]{2}/[0-9]{2}/[0-9]{4}$'
+                        WHEN TRIM(desde::text) ~ '^[0-9]{2}/[0-9]{2}/[0-9]{4}$'
                             THEN TO_DATE(
-                                TRIM(desde),
+                                TRIM(desde::text),
                                 'DD/MM/YYYY'
                             )
 
@@ -1003,15 +1006,18 @@ def obtener_vigencia_super():
 
                 MAX(
                     CASE
-                        WHEN TRIM(hasta) ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+                        WHEN pg_typeof(hasta) = 'date'::regtype
+                            THEN hasta::date
+
+                        WHEN TRIM(hasta::text) ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
                             THEN TO_DATE(
-                                TRIM(hasta),
+                                TRIM(hasta::text),
                                 'YYYY-MM-DD'
                             )
 
-                        WHEN TRIM(hasta) ~ '^[0-9]{2}/[0-9]{2}/[0-9]{4}$'
+                        WHEN TRIM(hasta::text) ~ '^[0-9]{2}/[0-9]{2}/[0-9]{4}$'
                             THEN TO_DATE(
-                                TRIM(hasta),
+                                TRIM(hasta::text),
                                 'DD/MM/YYYY'
                             )
 
@@ -1031,8 +1037,8 @@ def obtener_vigencia_super():
               AND desde IS NOT NULL
               AND hasta IS NOT NULL
 
-              AND TRIM(desde) <> ''
-              AND TRIM(hasta) <> ''
+              AND TRIM(desde::text) <> ''
+              AND TRIM(hasta::text) <> ''
             """
         )
 
