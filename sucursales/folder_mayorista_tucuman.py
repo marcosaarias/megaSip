@@ -595,7 +595,7 @@ def existen_repetidos_folder_tucuman(
                 """
                 SELECT COUNT(*)
                 FROM cenefas
-                WHERE codigo = %s
+                WHERE codigo = CAST(%s AS TEXT)
                   AND tipo_cenefa = %s
                   AND desde = %s
                   AND hasta = %s
